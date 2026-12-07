@@ -12,7 +12,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700&display=swap" />
-    <link rel="stylesheet" href="hark-charts.css" />
+    <link rel="stylesheet" href="/aeo-boost/hark-charts.css" />
     <style>
       :root {
         color-scheme: light;
@@ -345,13 +345,13 @@
       .x-price__fig, .x-split b, .x-kpi p:last-child { font-family: var(--head); letter-spacing: -0.04em; }
 
       /* scroll fade-ins */
-      .js .x-fade { opacity: 0; transform: translateY(16px); transition: opacity .7s var(--x-ease), transform .7s var(--x-ease); }
-      .js .x-fade.is-in { opacity: 1; transform: none; }
-      .js .x-mix.x-fade .x-mix__seg { transform: scaleX(0); transition: transform .9s var(--x-ease); }
-      .js .x-mix.x-fade.is-in .x-mix__seg { transform: scaleX(1); }
+      .x-reveal-ready .x-fade { opacity: 0; transform: translateY(16px); transition: opacity .7s var(--x-ease), transform .7s var(--x-ease); }
+      .x-reveal-ready .x-fade.is-in { opacity: 1; transform: none; }
+      .x-reveal-ready .x-mix.x-fade .x-mix__seg { transform: scaleX(0); transition: transform .9s var(--x-ease); }
+      .x-reveal-ready .x-mix.x-fade.is-in .x-mix__seg { transform: scaleX(1); }
       @media (prefers-reduced-motion: reduce) {
         html { scroll-behavior: auto; }
-        .js .x-fade, .js .x-mix.x-fade .x-mix__seg { opacity: 1; transform: none; transition: none; }
+        .js .x-fade, .x-reveal-ready .x-mix.x-fade .x-mix__seg { opacity: 1; transform: none; transition: none; }
         .x-tp { transition: none !important; transform: none; }
         .x-tab[aria-selected="true"] .x-tab__bar span { animation: none; transform: scaleX(1); }
         .x-fl, .x-stage .x-spark { animation: none !important; }
@@ -370,7 +370,7 @@
           <a href="#pricing">Pricing</a>
           <a href="#faq">FAQ</a>
         </nav>
-        <a class="x-logo" href="https://rebluesmedia.com" aria-label="Reblues home"><img src="reblues-logo.svg" alt="Reblues" width="102" height="26" /></a>
+        <a class="x-logo" href="https://rebluesmedia.com" aria-label="Reblues home"><img src="/aeo-boost/reblues-logo.svg" alt="Reblues" width="102" height="26" /></a>
         <a class="x-btn x-btn--sm" href="https://calendly.com/rebluesagency/30min" target="_blank" rel="noopener">Book a call</a>
       </div>
     </header>
@@ -736,7 +736,7 @@
     <footer class="x-foot">
       <div class="x-wrap">
         <div class="x-in">
-          <a href="https://rebluesmedia.com" aria-label="Reblues home"><img src="reblues-logo.svg" alt="Reblues" width="94" height="24" /></a>
+          <a href="https://rebluesmedia.com" aria-label="Reblues home"><img src="/aeo-boost/reblues-logo.svg" alt="Reblues" width="94" height="24" /></a>
           <p>Shivam Shinde, Founder · <a href="https://rebluesmedia.com">rebluesmedia.com</a></p>
         </div>
       </div>
@@ -760,10 +760,10 @@
     <script type="application/json" id="hero-clicks-data">
       [{"week":"W1","clicks":262},{"week":"W2","clicks":281},{"week":"W3","clicks":318},{"week":"W4","clicks":402},{"week":"W5","clicks":488},{"week":"W6","clicks":590},{"week":"W7","clicks":731},{"week":"W8","clicks":864}]
     </script>
-    <script src="hark.js"></script>
-    <script src="chart.js"></script>
-    <script src="datalabels.js"></script>
-    <script src="hark-charts.js"></script>
+    <script src="/aeo-boost/hark.js"></script>
+    <script src="/aeo-boost/chart.js"></script>
+    <script src="/aeo-boost/datalabels.js"></script>
+    <script src="/aeo-boost/hark-charts.js"></script>
     <script type="application/json" id="track-cites-data">
       [{"week":"W1","cited":0},{"week":"W2","cited":1},{"week":"W3","cited":3},{"week":"W4","cited":4},{"week":"W5","cited":7},{"week":"W6","cited":9},{"week":"W7","cited":12},{"week":"W8","cited":15},{"week":"W9","cited":19},{"week":"W10","cited":23},{"week":"W11","cited":27},{"week":"W12","cited":31}]
     </script>
@@ -795,6 +795,8 @@
         } else {
           fades.forEach(function (el) { el.classList.add("is-in"); });
         }
+
+        document.documentElement.classList.add("x-reveal-ready");
 
         /* tabs: click, arrow keys, auto-advance every 6s */
         var list = document.querySelector(".x-tabs");
