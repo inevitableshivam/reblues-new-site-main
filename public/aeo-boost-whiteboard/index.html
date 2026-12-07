@@ -1,0 +1,1129 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>AEO Boost Sales Whiteboard</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap"
+    />
+    <link rel="stylesheet" href="hark.css" />
+    <link rel="stylesheet" href="../aeo-boost/hark-charts.css" />
+    <style>
+      :root {
+        --sans: "Manrope", -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif;
+        --text-primary: light-dark(#0a0a0a, #f5f5f7);
+        --x-acc: #fe6b00;
+        --x-acc-h: #e96000;
+        --x-acc-ink: #0a0a0a;
+        --x-acc-text: light-dark(#cf5700, #ff8a33);
+        --x-acc-soft: color-mix(in srgb, var(--x-acc) 12%, var(--x-card));
+        --x-acc-2: color-mix(in srgb, var(--x-acc) 62%, var(--x-card));
+        --x-acc-3: color-mix(in srgb, var(--x-acc) 32%, var(--x-card));
+        --x-card: light-dark(#ffffff, #232326);
+        --x-line: color-mix(in srgb, var(--text-secondary) 55%, transparent);
+        --x-shadow: 0 1px 2px #1d1d1f0f, 0 6px 20px #1d1d1f0d;
+        --x-good: var(--fill-system-green);
+        --x-mid: var(--fill-system-orange);
+        --x-todo: #8e8e93;
+      }
+      html, body { height: 100%; overflow: hidden; }
+      body { overscroll-behavior: none; font-family: var(--sans); }
+      .page { padding: 0; max-width: none; display: block; }
+
+      /* ---- canvas (from the kit board) ---- */
+      .x-board {
+        position: fixed; inset: 0; overflow: hidden;
+        background-color: var(--fill-primary-on);
+        background-image: radial-gradient(circle, var(--stroke-primary) 1.2px, transparent 1.4px);
+        background-size: 24px 24px;
+        touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none;
+      }
+      .x-board.is-panning { cursor: grabbing; }
+      .x-world { position: absolute; left: 0; top: 0; transform-origin: 0 0; will-change: transform; }
+      .x-wires { position: absolute; left: 0; top: 0; width: 1px; height: 1px; overflow: visible; pointer-events: none; z-index: 2; }
+      .x-wires path { fill: none; stroke: var(--x-line); stroke-width: 1.5; stroke-linecap: round; stroke-dasharray: 5 6; }
+      .x-wires .is-main path { stroke: var(--x-acc); stroke-width: 2; }
+      .x-wires circle { fill: var(--x-line); stroke: var(--fill-primary-on); stroke-width: 1.5; }
+      .x-wires .is-main circle { fill: var(--x-acc); }
+      .x-wire-label {
+        position: absolute; z-index: 3; transform: translate(-50%, -50%);
+        padding: 2px 10px; border-radius: var(--r-pill);
+        background: var(--fill-primary-on); border: 1px dashed var(--x-line);
+        color: var(--text-secondary); font: var(--type-tag); white-space: nowrap; pointer-events: none;
+      }
+      .x-wire-label.is-main { border-color: var(--x-acc); color: var(--text-primary); background: var(--x-card); }
+
+      /* ---- floating UI ---- */
+      .x-ui {
+        position: fixed; z-index: 10;
+        background: var(--mat-agent); -webkit-backdrop-filter: var(--hark-blur); backdrop-filter: var(--hark-blur);
+        border: 1px solid var(--stroke-primary); border-radius: var(--r-s); box-shadow: 0 4px 16px #1d1d1f12;
+      }
+      .x-title { top: 12px; left: 12px; display: flex; align-items: center; gap: 10px; padding: 8px 14px; font: var(--type-label); font-weight: 700; margin: 0; }
+      .x-title img { height: 18px; width: auto; }
+      .x-title span { color: var(--text-secondary); font-weight: var(--weight-regular); }
+      .x-tools { bottom: 12px; right: 12px; display: flex; align-items: center; padding: 4px; gap: 2px; }
+      .x-tools button { min-width: var(--tap); height: 36px; padding: 0 10px; border: 0; border-radius: 8px; background: transparent; color: var(--text-primary); font: var(--type-label); cursor: pointer; }
+      .x-tools button:hover { background: var(--hover-wash); }
+      .x-tools output { min-width: 48px; text-align: center; font: var(--type-tag); color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+      .x-keys { bottom: 12px; left: 12px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; padding: 8px 12px; margin: 0; list-style: none; font: var(--type-tag); color: var(--text-secondary); }
+      .x-keys kbd { display: inline-block; min-width: 20px; padding: 0 5px; margin-right: 3px; border: 1px solid var(--stroke-primary); border-bottom-width: 2px; border-radius: 5px; background: var(--x-card); font: var(--type-tag); color: var(--text-primary); text-align: center; }
+
+      .x-nav { top: 12px; left: 50%; transform: translateX(-50%); display: flex; gap: 2px; padding: 4px; border-radius: 14px; z-index: 12; }
+      .x-nav button { display: inline-flex; align-items: center; gap: 7px; border: 0; background: none; padding: 7px 13px; border-radius: 10px; font: var(--type-label); color: var(--text-secondary); cursor: pointer; white-space: nowrap; transition: background .15s, color .15s; }
+      .x-nav button:hover { color: var(--text-primary); background: var(--hover-wash); }
+      .x-nav button.is-on { background: var(--x-acc); color: var(--x-acc-ink); font-weight: 700; }
+      .x-nav svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+      @media (max-width: 1240px) { .x-nav { left: auto; right: 12px; transform: none; } }
+      @media (max-width: 1000px) { .x-nav svg { display: none; } .x-nav button { padding: 7px 9px; } }
+      @media (pointer: coarse), (max-width: 599px) {
+        .x-nav button { min-height: var(--tap); }
+        .x-tools button { height: var(--tap); }
+        .x-ov .x-steps .x-go { min-height: var(--tap); }
+        .x-ov .x-keydate { align-items: center; }
+        .x-ov .x-keydate a { display: inline-flex; align-items: center; min-height: var(--tap); }
+      }
+      /* zoomed far out on a phone, card buttons are too small to tap: hide them until zoomed back in */
+      .x-board.is-far .x-btn { display: none; }
+      @media (max-width: 599px) {
+        .x-nav { top: auto; bottom: 68px; left: 8px; right: 8px; transform: none; overflow-x: auto; scrollbar-width: none; }
+        .x-keys { display: none; }
+        .x-rail { right: 12px; width: auto; max-height: calc(100dvh - 200px); }
+      }
+
+      /* ---- left rail ---- */
+      .x-rail { position: fixed; z-index: 11; top: 60px; left: 12px; width: 300px; max-height: calc(100dvh - 116px); display: flex; flex-direction: column; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; border-radius: var(--r-l); }
+      .x-ov { display: flex; flex-direction: column; background: var(--x-card); border: 1px solid var(--stroke-primary); border-radius: var(--r-l); box-shadow: var(--hark-shadow); color: var(--text-primary); }
+      .x-ov__head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; padding: 16px 10px 0 20px; }
+      .x-ov__head h2 { font: var(--type-heading); font-weight: 700; margin: 0; }
+      .x-ov__head p { font: var(--type-caption); color: var(--text-secondary); margin: 2px 0 0; }
+      .x-ov__toggle { flex: none; width: var(--tap); height: var(--tap); margin-top: -6px; display: grid; place-items: center; border: 0; border-radius: var(--r-pill); background: transparent; color: var(--text-secondary); cursor: pointer; }
+      .x-ov__toggle:hover { background: var(--hover-wash); color: var(--text-primary); }
+      .x-ov__toggle svg { transition: transform var(--dur-quick) var(--ease-out); }
+      .x-ov.is-collapsed .x-ov__toggle svg { transform: rotate(180deg); }
+      .x-ov__progress { padding: 10px 20px 16px; }
+      .x-ov__fig { font: var(--type-body); color: var(--text-secondary); margin: 0 0 10px; }
+      .x-ov__fig b { font: var(--type-title); font-weight: 700; color: var(--text-primary); margin: 0 2px; }
+      .x-bar { display: block; height: 8px; border-radius: var(--r-pill); background: var(--fill-tertiary); overflow: hidden; }
+      .x-bar > span { display: block; height: 100%; border-radius: inherit; background: var(--x-acc); transition: width .4s var(--ease-out); }
+      .x-ov__done { font: var(--type-caption); color: var(--text-secondary); margin: 8px 0 0; }
+      .x-ov.is-collapsed .x-ov__body, .x-ov.is-collapsed .x-ov__done { display: none; }
+      .x-ov__body { padding: 0 20px 20px; display: grid; gap: 16px; align-content: start; }
+      .x-ov__block { border-top: 1px solid var(--stroke-secondary); padding-top: 14px; }
+      .x-ov__label { font: var(--type-tag); color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.04em; margin: 0 0 6px; }
+      .x-ov ol { list-style: none; margin: 0; padding: 0; }
+      .x-go { display: flex; align-items: center; gap: 10px; width: calc(100% + 16px); min-height: 36px; margin: 0 -8px; padding: 4px 8px; border: 0; border-radius: 8px; background: transparent; color: inherit; font: var(--type-small); text-align: left; cursor: pointer; }
+      .x-go:hover { background: var(--hover-wash); }
+      .x-steps .x-go { display: grid; grid-template-columns: 18px 16px minmax(0, 1fr) auto; gap: 8px; }
+      .x-steps .x-num { font-size: var(--size-caption); color: var(--text-secondary); text-align: right; font-variant-numeric: tabular-nums; }
+      .x-steps .x-meta { font: var(--type-tag); color: var(--text-secondary); white-space: nowrap; }
+      .x-steps .is-done .x-label { color: var(--text-secondary); }
+      .x-steps .is-cur .x-go { background: var(--x-acc-soft); }
+      .x-steps .is-cur .x-label { font-weight: 700; }
+      .x-ico { width: 18px; height: 18px; border-radius: 50%; display: grid; place-items: center; box-sizing: border-box; border: 1.5px dashed color-mix(in srgb, var(--text-secondary) 60%, transparent); }
+      .is-done .x-ico { border: 0; background: var(--x-acc); color: var(--x-acc-ink); }
+      .is-done .x-ico::after { content: ""; width: 7px; height: 4px; border-left: 1.6px solid currentColor; border-bottom: 1.6px solid currentColor; transform: translateY(-1px) rotate(-45deg); }
+      .is-cur .x-ico { border: 1.5px solid var(--x-acc); }
+      .is-cur .x-ico::after { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--x-acc); }
+      .x-upnext { display: block; width: 100%; margin: 0; padding: 12px 14px; border: 0; border-radius: var(--r-s); background: var(--fill-tertiary); text-align: left; color: inherit; cursor: pointer; }
+      .x-upnext:hover { background: color-mix(in srgb, var(--fill-tertiary), var(--text-primary) 5%); }
+      .x-upnext strong { display: block; font: var(--type-body-strong); font-weight: 700; }
+      .x-keydate { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin: 12px 0 0; font: var(--type-small); color: var(--text-secondary); }
+      /* rail: no horizontal scroll */
+      .x-rail { overflow-x: hidden; box-sizing: border-box; }
+      .x-rail *, .x-rail *::before, .x-rail *::after { box-sizing: border-box; }
+      .x-ov, .x-ov__body, .x-ov__block, .x-ov__head > div, .x-keydate > *, .x-go > *, .x-upnext { min-width: 0; max-width: 100%; }
+      .x-ov { width: 100%; overflow-x: hidden; }
+      .x-ov, .x-ov * { overflow-wrap: anywhere; }
+      .x-keydate { flex-wrap: wrap; }
+      .x-keydate a { overflow-wrap: anywhere; word-break: break-word; }
+      .x-go { max-width: calc(100% + 16px); }
+      .x-steps .x-label { white-space: normal; }
+      .x-keydate a { color: var(--text-primary); font-weight: 600; text-decoration-color: var(--x-acc); text-underline-offset: 3px; }
+
+      /* ---- zones and nodes ---- */
+      .x-zone {
+        position: absolute; display: grid; gap: 20px; padding: 24px 28px 28px;
+        border-radius: var(--r-xl); border: 1px solid var(--stroke-primary); border-left: 5px solid var(--x-acc);
+        background: color-mix(in srgb, var(--x-card) 62%, transparent);
+        box-shadow: 0 1px 2px #1d1d1f0a;
+      }
+      .x-zone.is-flash, .x-root.is-flash { animation: x-flash 1.8s var(--ease-out); }
+      @keyframes x-flash { 0%, 35% { outline: 4px solid var(--x-acc); outline-offset: 8px; } 100% { outline: 4px solid transparent; outline-offset: 2px; } }
+      .x-zone__head { display: flex; align-items: flex-start; gap: 14px; cursor: pointer; }
+      .x-zone__num { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; background: var(--x-acc); color: var(--x-acc-ink); font-weight: 800; font-size: 15px; font-variant-numeric: tabular-nums; }
+      .x-eyebrow { font: var(--type-tag); font-weight: 700; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.06em; }
+      .x-zone__head h2 { font-size: 26px; line-height: 1.2; font-weight: 800; letter-spacing: -0.01em; margin-top: 2px; }
+      .x-zone__head .x-lead { font: var(--type-body); color: var(--text-secondary); max-width: 62ch; margin-top: 6px; }
+      .x-zone__head .x-count { margin-left: auto; align-self: center; }
+
+      .x-node { position: relative; display: grid; gap: 8px; align-content: start; padding: 16px; border-radius: var(--r-m); background: var(--x-card); border: 1px solid var(--stroke-primary); box-shadow: var(--x-shadow); }
+      .x-node h3 { font-size: 16px; line-height: 1.3; font-weight: 700; }
+      .x-node p { font: var(--type-small); color: var(--text-secondary); }
+      .x-node--head { border-left: 4px solid var(--x-acc); }
+      .x-pill { display: inline-flex; align-items: center; gap: 6px; justify-self: start; padding: 3px 10px 3px 8px; border-radius: var(--r-pill); font: var(--type-tag); font-weight: 600; color: var(--text-primary); background: color-mix(in srgb, var(--x-c, var(--x-acc)) 15%, transparent); white-space: nowrap; }
+      .x-pill::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--x-c, var(--x-acc)); flex: none; }
+      .x-pill--plain::before { display: none; }
+      .x-pill--plain { padding: 3px 10px; }
+      .s-pub { --x-c: var(--x-good); } .s-rev { --x-c: var(--x-acc); } .s-wri { --x-c: var(--x-todo); }
+      .x-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: var(--tap); padding: 0 18px; border-radius: var(--r-pill); font: var(--type-label); font-weight: 700; text-decoration: none; cursor: pointer; border: 1.5px solid var(--x-acc-ink); background: var(--x-acc-ink); color: #fff; }
+      .x-btn:hover { background: #262626; }
+      .x-btn--ghost { background: transparent; color: var(--x-acc-ink); }
+      .x-btn--ghost:hover { background: #0a0a0a14; }
+      .x-btn--acc { background: var(--x-acc); border-color: var(--x-acc); color: var(--x-acc-ink); }
+      .x-btn--acc:hover { background: var(--x-acc-h); border-color: var(--x-acc-h); }
+
+      /* root */
+      .x-root { position: absolute; width: 480px; border-radius: var(--r-xl); overflow: hidden; background: var(--x-card); border: 1px solid var(--stroke-primary); box-shadow: var(--hark-shadow); }
+      .x-root__head { display: grid; gap: 12px; padding: 28px 28px 24px; background: var(--x-acc); color: var(--x-acc-ink); cursor: pointer; }
+      .x-root__head .x-eyebrow { color: var(--x-acc-ink); opacity: .78; }
+      .x-root__head h1 { font-size: 34px; line-height: 1.12; font-weight: 800; letter-spacing: -0.02em; }
+      .x-root__one { font-size: 20px; line-height: 1.3; font-weight: 700; }
+      .x-root__sub { font: var(--type-body); }
+      .x-root__price { font: var(--type-label); font-weight: 700; }
+      .x-root .x-links2 { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+      .x-root__body { display: grid; gap: 10px; padding: 20px 28px 24px; }
+      .x-root__body p { font: var(--type-small); color: var(--text-secondary); }
+      .x-root__body b { color: var(--text-primary); }
+      .x-root__meta { display: flex; flex-wrap: wrap; gap: 6px; }
+
+      /* problem */
+      .x-prob { display: grid; grid-template-columns: 340px 440px; gap: 72px; align-items: start; }
+      .x-pains { display: grid; gap: 12px; }
+      .x-pain { grid-template-columns: 36px 1fr; align-items: center; gap: 12px; }
+      .x-pain i { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 10px; background: var(--x-acc-soft); color: var(--x-acc-h); font-style: normal; font-weight: 800; font-size: 16px; }
+      .x-pain h3 { font-size: 15px; }
+      .x-ai { gap: 12px; padding: 0; overflow: hidden; }
+      .x-ai__bar { display: flex; align-items: center; gap: 8px; padding: 12px 16px; border-bottom: 1px solid var(--stroke-secondary); font: var(--type-label); font-weight: 700; }
+      .x-ai__logo { width: 20px; height: 20px; border-radius: 50%; background: conic-gradient(from 30deg, #0a0a0a 0 25%, #4a4a4a 0 50%, #0a0a0a 0 75%, #4a4a4a 0); }
+      .x-ai__bar small { margin-left: auto; font: var(--type-tag); color: var(--text-secondary); }
+      .x-ai__q { justify-self: end; max-width: 80%; margin: 0 16px; padding: 10px 14px; border-radius: 16px 16px 4px 16px; background: var(--fill-tertiary); font: var(--type-small); color: var(--text-primary); }
+      .x-ai__a { display: grid; gap: 10px; padding: 0 16px; font: var(--type-small); color: var(--text-primary); }
+      .x-ai__a p { color: var(--text-primary); }
+      .x-ai__a sup { display: inline-grid; place-items: center; min-width: 18px; height: 18px; border-radius: 9px; background: var(--fill-tertiary); font-size: 12px; font-weight: 700; vertical-align: 2px; }
+      .x-ai__a ol { margin: 0; padding-left: 18px; display: grid; gap: 4px; }
+      .x-ai__src { display: flex; flex-wrap: wrap; gap: 6px; }
+      .x-ai__src span { padding: 4px 10px; border-radius: var(--r-pill); border: 1px solid var(--stroke-primary); font: var(--type-tag); color: var(--text-secondary); }
+      .x-ai__src span:first-child { border-color: var(--text-primary); color: var(--text-primary); }
+      .x-ai__miss { display: flex; align-items: center; gap: 8px; margin-top: 4px; padding: 12px 16px; background: var(--x-acc-soft); border-top: 1px dashed var(--x-acc); font: var(--type-label); font-weight: 700; }
+      .x-ai__miss i { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--x-acc); color: var(--x-acc-ink); font-style: normal; font-size: 12px; }
+
+      /* how it works */
+      .x-flow { display: flex; gap: 72px; align-items: start; }
+      .x-step { width: 300px; gap: 10px; }
+      .x-step__top { display: flex; align-items: center; gap: 10px; }
+      .x-step__n { font-size: 28px; font-weight: 800; color: var(--x-acc-text); letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+      .x-step h3 { font-size: 18px; }
+      .x-mock { margin-top: 6px; border-radius: 12px; border: 1px solid var(--stroke-primary); background: var(--fill-primary-on); overflow: hidden; font: var(--type-caption); color: var(--text-primary); }
+      .x-mock__bar { display: flex; align-items: center; gap: 5px; padding: 8px 10px; border-bottom: 1px solid var(--stroke-secondary); background: var(--x-card); }
+      .x-mock__bar i { width: 8px; height: 8px; border-radius: 50%; background: var(--stroke-primary); }
+      .x-mock__bar span { margin-left: 6px; font: var(--type-tag); color: var(--text-secondary); }
+      .x-mock__in { display: grid; gap: 8px; padding: 10px; }
+      .x-mini { width: 100%; border-collapse: collapse; font: var(--type-caption); }
+      .x-mini th, .x-mini td { padding: 6px 8px; border-bottom: 1px solid var(--stroke-secondary); text-align: left; vertical-align: middle; }
+      .x-mini th:first-child, .x-mini td:first-child { padding-left: 10px; }
+      .x-mini th:last-child, .x-mini td:last-child { padding-right: 10px; }
+      .x-mini thead th { font: var(--type-tag); color: var(--text-secondary); background: var(--x-card); }
+      .x-mini tr:last-child td { border-bottom: 0; }
+      .x-tag { display: inline-block; padding: 1px 7px; border-radius: var(--r-pill); font: var(--type-tag); background: var(--fill-tertiary); color: var(--text-secondary); white-space: nowrap; }
+      .x-tag--o { background: var(--x-acc-soft); color: var(--text-primary); }
+      .x-lines { display: grid; gap: 6px; }
+      .x-lines span { display: block; height: 6px; border-radius: 3px; background: var(--stroke-primary); }
+      .x-lines .is-hl { background: color-mix(in srgb, var(--x-acc) 45%, transparent); }
+      .x-h { height: 10px !important; width: 70%; background: var(--text-primary) !important; opacity: .8; }
+      .x-comment { display: grid; gap: 4px; margin-left: 24px; padding: 8px 10px; border-radius: 10px 10px 10px 2px; background: var(--x-card); border: 1px solid var(--x-acc); box-shadow: var(--x-shadow); }
+      .x-comment b { font: var(--type-tag); font-weight: 700; }
+      .x-comment em { font-style: normal; color: var(--text-secondary); }
+      .x-answer { padding: 8px 10px; border-radius: 8px; background: var(--x-acc-soft); border-left: 3px solid var(--x-acc); display: grid; gap: 5px; }
+      .x-answer b { font: var(--type-tag); font-weight: 700; }
+      .x-faq { display: grid; gap: 4px; }
+      .x-faq div { display: flex; justify-content: space-between; padding: 5px 8px; border-radius: 6px; background: var(--x-card); border: 1px solid var(--stroke-secondary); }
+      .x-chips { display: flex; flex-wrap: wrap; gap: 4px; }
+      .x-chips span { padding: 2px 8px; border-radius: var(--r-pill); border: 1px dashed var(--x-acc); font: var(--type-tag); }
+      .x-spark { position: relative; height: 92px; }
+      .x-kv { display: flex; flex-wrap: wrap; gap: 4px; }
+
+      /* included */
+      .x-inc { display: grid; grid-template-columns: repeat(4, 250px); gap: 16px; align-items: start; }
+      .x-check { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+      .x-check li { display: grid; grid-template-columns: 20px 1fr; gap: 10px; font: var(--type-small); color: var(--text-primary); }
+      .x-check li::before { content: ""; width: 20px; height: 20px; border-radius: 50%; background: var(--x-acc) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M6 10.4l2.6 2.6L14 7.4' fill='none' stroke='%230a0a0a' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/20px no-repeat; }
+      .x-check small { display: block; color: var(--text-secondary); }
+
+      /* article mix */
+      .x-seg { display: flex; height: 44px; border-radius: 12px; overflow: hidden; border: 1px solid var(--stroke-primary); }
+      .x-seg span { display: grid; place-items: center; font-weight: 800; font-size: 15px; color: var(--x-acc-ink); }
+      .x-mixc { display: grid; grid-template-columns: repeat(4, 210px); gap: 16px; }
+      .x-mixc .x-node { border-top: 5px solid var(--x-c); }
+      .x-big { font-size: 44px; line-height: 1; font-weight: 800; letter-spacing: -0.03em; color: var(--text-primary); }
+      .c1 { --x-c: var(--x-acc); background-color: var(--x-acc); }
+      .c2 { --x-c: var(--x-acc-2); background-color: var(--x-acc-2); }
+      .c3 { --x-c: var(--x-acc-3); background-color: var(--x-acc-3); }
+      .c4 { --x-c: var(--x-acc-ink); background-color: var(--x-acc-ink); color: #fff !important; }
+      .x-mixc .x-node { background-color: var(--x-card); color: inherit !important; }
+
+      /* timeline */
+      .x-months { display: flex; gap: 64px; align-items: stretch; }
+      .x-month { width: 300px; gap: 10px; }
+      .x-month__top { display: flex; align-items: center; justify-content: space-between; }
+      .x-month h3 { font-size: 22px; font-weight: 800; }
+      .x-rail24 { display: grid; gap: 10px; }
+      .x-rail24__groups { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+      .x-rail24__g { display: grid; gap: 6px; }
+      .x-rail24__sq { display: grid; grid-template-columns: repeat(8, 1fr); gap: 6px; }
+      .x-rail24__sq span { aspect-ratio: 1; border-radius: 6px; border: 1px solid color-mix(in srgb, var(--x-acc) 60%, transparent); }
+      .x-rail24__g small, .x-rail24__ends { font: var(--type-tag); color: var(--text-secondary); }
+      .x-rail24__ends { display: flex; justify-content: space-between; }
+
+      /* dashboard */
+      .x-dash { width: 940px; padding: 0; gap: 0; overflow: hidden; }
+      .x-browser { display: flex; align-items: center; gap: 6px; padding: 10px 14px; background: var(--fill-tertiary); border-bottom: 1px solid var(--stroke-primary); }
+      .x-browser i { width: 10px; height: 10px; border-radius: 50%; background: var(--stroke-primary); }
+      .x-browser span { flex: 1; max-width: 420px; margin: 0 auto; padding: 4px 12px; border-radius: var(--r-pill); background: var(--x-card); font: var(--type-tag); color: var(--text-secondary); text-align: center; }
+      .x-dash__in { display: grid; gap: 16px; padding: 20px; }
+      .x-dash__top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+      .x-dash__top h3 { font-size: 18px; }
+      .x-kpis { display: grid; grid-template-columns: 1fr 1fr 1.4fr; gap: 12px; }
+      .x-kpi { display: grid; gap: 8px; align-content: start; padding: 14px 16px; border-radius: var(--r-s); border: 1px solid var(--stroke-primary); }
+      .x-kpi span { font: var(--type-tag); color: var(--text-secondary); }
+      .x-kpi b { font-size: 30px; line-height: 1; font-weight: 800; letter-spacing: -0.02em; }
+      .x-kpi b small { font-size: 16px; color: var(--text-secondary); font-weight: 600; }
+      .x-kpi .x-bar { height: 6px; }
+      .x-kpi--chart { grid-row: span 1; }
+      .x-chartbox { position: relative; height: 120px; }
+      .x-list { width: 100%; border-collapse: collapse; font: var(--type-small); }
+      .x-list th, .x-list td { padding: 10px 12px; border-bottom: 1px solid var(--stroke-secondary); text-align: left; vertical-align: middle; }
+      .x-list th:first-child, .x-list td:first-child { padding-left: 0; }
+      .x-list th:last-child, .x-list td:last-child { padding-right: 0; text-align: right; }
+      .x-list thead th { font: var(--type-tag); color: var(--text-secondary); }
+      .x-list td:first-child { font-weight: 600; color: var(--text-primary); }
+      .x-list td { color: var(--text-secondary); }
+
+      /* results */
+      .x-cases { display: grid; grid-template-columns: repeat(2, 470px); gap: 32px; }
+      .x-case { gap: 16px; padding: 22px; }
+      .x-case__head { display: flex; align-items: center; gap: 12px; }
+      .x-case__logo { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; font-weight: 800; font-size: 18px; color: #fff; }
+      .x-case__head h3 { font-size: 20px; }
+      .x-case__head p { font: var(--type-small); }
+      .x-metrics { display: grid; gap: 12px; }
+      .x-metric { display: grid; grid-template-columns: 150px 1fr; gap: 14px; align-items: center; padding-top: 12px; border-top: 1px solid var(--stroke-secondary); }
+      .x-metric b { font-size: 36px; line-height: 1; font-weight: 800; letter-spacing: -0.03em; color: var(--x-acc-text); white-space: nowrap; }
+      .x-metric span { font: var(--type-small); color: var(--text-primary); }
+      .x-metric small { display: block; color: var(--text-secondary); }
+      .x-blog { display: grid; grid-template-columns: 150px 1fr; gap: 14px; align-items: center; padding: 10px; border-radius: var(--r-s); background: var(--fill-tertiary); }
+      .x-thumb { position: relative; aspect-ratio: 16 / 10; border-radius: 10px; overflow: hidden; display: grid; align-content: end; padding: 8px; }
+      .x-thumb::before, .x-thumb::after { content: ""; position: absolute; border-radius: 50%; }
+      .x-thumb--a { background: linear-gradient(135deg, #1b2a4a, #3c5a99); }
+      .x-thumb--a::before { width: 70px; height: 70px; right: -14px; top: -18px; background: var(--x-acc); opacity: .9; }
+      .x-thumb--a::after { width: 40px; height: 40px; right: 34px; top: 26px; border: 3px solid #ffffffb3; }
+      .x-thumb--b { background: linear-gradient(135deg, #0f4c45, #2f8f7f); }
+      .x-thumb--b::before { width: 90px; height: 90px; left: -20px; top: -40px; background: #ffd27a; opacity: .85; }
+      .x-thumb--b::after { width: 30px; height: 30px; right: 14px; top: 12px; background: var(--x-acc); border-radius: 8px; transform: rotate(18deg); }
+      .x-thumb b { position: relative; z-index: 1; justify-self: start; padding: 2px 6px; border-radius: 6px; background-color: #0a0a0a; font-size: 12px; line-height: 1.2; font-weight: 800; color: #fff; }
+      .x-blog__t { display: grid; gap: 4px; }
+      .x-blog__t span { font: var(--type-tag); color: var(--text-secondary); text-transform: uppercase; letter-spacing: .05em; }
+      .x-blog__t strong { font-size: 15px; line-height: 1.3; font-weight: 700; }
+
+      /* pricing */
+      .x-price { display: grid; grid-template-columns: 340px 300px 340px; gap: 16px; align-items: start; }
+      .x-col2 { display: grid; gap: 16px; }
+      .x-price__fig { font-size: 56px; line-height: 1; font-weight: 800; letter-spacing: -0.03em; }
+      .x-price__fig small { font-size: 20px; color: var(--text-secondary); font-weight: 600; letter-spacing: 0; }
+      .x-split { display: flex; height: 36px; border-radius: 10px; overflow: hidden; gap: 2px; }
+      .x-split span { display: grid; place-items: center; font: var(--type-tag); font-weight: 800; color: var(--x-acc-ink); }
+      .x-rows { display: grid; gap: 0; margin: 0; }
+      .x-rows div { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--stroke-secondary); font: var(--type-small); }
+      .x-rows dt { color: var(--text-secondary); }
+      .x-rows dd { margin: 0; font-weight: 700; }
+      .x-x { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+      .x-x li { display: grid; grid-template-columns: 18px 1fr; gap: 8px; font: var(--type-small); }
+      .x-x li::before { content: "✕"; display: grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: var(--fill-tertiary); font-size: 10px; color: var(--text-secondary); }
+      .x-note { background: var(--fill-tertiary); box-shadow: none; border-style: dashed; }
+      .x-cta { background: var(--x-acc); border-color: var(--x-acc); color: var(--x-acc-ink); gap: 12px; padding: 22px; }
+      .x-cta h3 { font-size: 24px; font-weight: 800; letter-spacing: -0.01em; }
+      .x-cta p { color: var(--x-acc-ink); font: var(--type-body); }
+      .x-cta .x-url { font: var(--type-label); font-weight: 700; }
+      .x-faqs { margin: 0; display: grid; gap: 10px; }
+      .x-faqs dt { font: var(--type-label); font-weight: 700; }
+      .x-faqs dd { margin: 2px 0 0; font: var(--type-small); color: var(--text-secondary); }
+    </style>
+  </head>
+  <body>
+    <div class="page" id="top">
+      <p class="x-ui x-title"><img src="../aeo-boost/reblues-logo.svg" alt="Reblues" width="71" height="18" />AEO Boost · <span>Service board</span></p>
+
+      <nav class="x-ui x-nav" id="xnav" aria-label="Board sections">
+        <button type="button" data-go="0" class="is-on"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="2" width="5" height="5" rx="1.2"/><rect x="9" y="2" width="5" height="5" rx="1.2"/><rect x="2" y="9" width="5" height="5" rx="1.2"/><rect x="9" y="9" width="5" height="5" rx="1.2"/></svg>Overview</button>
+        <button type="button" data-go="2"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="5.8"/><path d="M8 5v3.4M8 10.8h.01"/></svg>Problem</button>
+        <button type="button" data-go="3"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="3.5" cy="8" r="1.6"/><circle cx="12.5" cy="8" r="1.6"/><path d="M5.2 8h5.6"/></svg>How it works</button>
+        <button type="button" data-go="4"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="2.5" y="2.5" width="11" height="11" rx="2"/><path d="m5.5 8.2 1.8 1.8 3.4-3.8"/></svg>Offer</button>
+        <button type="button" data-go="8"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 13.5h11M4 11V8M8 11V4.5M12 11V6.5"/></svg>Results</button>
+        <button type="button" data-go="9"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2v12M11 4.5H6.8a1.9 1.9 0 0 0 0 3.8h2.4a1.9 1.9 0 0 1 0 3.8H5"/></svg>Pricing</button>
+      </nav>
+
+      <div class="x-rail" id="rail">
+        <aside class="x-ov" id="ov" aria-label="Service overview">
+          <div class="x-ov__head">
+            <div>
+              <h2>Service overview</h2>
+              <p>AEO Boost by Reblues</p>
+            </div>
+            <button type="button" class="x-ov__toggle" id="ov-toggle" aria-expanded="true" aria-controls="ov-body" aria-label="Collapse overview">
+              <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 10l4-4 4 4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+          </div>
+          <div class="x-ov__progress">
+            <p class="x-ov__fig" id="ov-fig">Overview · <b>9</b> zones</p>
+            <div class="x-bar" role="progressbar" aria-label="Presentation progress" aria-valuemin="0" aria-valuemax="9" aria-valuenow="0" id="ov-bar"><span style="width: 0%"></span></div>
+            <p class="x-ov__done" id="ov-done">Press → or Space to start.</p>
+          </div>
+          <div class="x-ov__body" id="ov-body">
+            <div class="x-ov__block">
+              <button type="button" class="x-upnext" id="upnext" data-go="1">
+                <span class="x-ov__label">Up next</span>
+                <strong id="upnext-name">AEO Boost</strong>
+              </button>
+              <p class="x-keydate">Book a call <a href="https://calendly.com/rebluesagency/30min" target="_blank" rel="noopener">calendly.com/rebluesagency/30min</a></p>
+            </div>
+            <div class="x-ov__block">
+              <p class="x-ov__label">Roadmap</p>
+              <ol class="x-steps" id="steps">
+                <li><button type="button" class="x-go" data-go="1"><span class="x-ico" aria-hidden="true"></span><span class="x-num">1</span><span class="x-label">AEO Boost</span><span class="x-meta">$5,000</span></button></li>
+                <li><button type="button" class="x-go" data-go="2"><span class="x-ico" aria-hidden="true"></span><span class="x-num">2</span><span class="x-label">The problem</span><span class="x-meta">AI answers</span></button></li>
+                <li><button type="button" class="x-go" data-go="3"><span class="x-ico" aria-hidden="true"></span><span class="x-num">3</span><span class="x-label">How it works</span><span class="x-meta">4 steps</span></button></li>
+                <li><button type="button" class="x-go" data-go="4"><span class="x-ico" aria-hidden="true"></span><span class="x-num">4</span><span class="x-label">What's included</span><span class="x-meta">11 items</span></button></li>
+                <li><button type="button" class="x-go" data-go="5"><span class="x-ico" aria-hidden="true"></span><span class="x-num">5</span><span class="x-label">Article mix</span><span class="x-meta">2 a week</span></button></li>
+                <li><button type="button" class="x-go" data-go="6"><span class="x-ico" aria-hidden="true"></span><span class="x-num">6</span><span class="x-label">90-day timeline</span><span class="x-meta">3 months</span></button></li>
+                <li><button type="button" class="x-go" data-go="7"><span class="x-ico" aria-hidden="true"></span><span class="x-num">7</span><span class="x-label">Client dashboard</span><span class="x-meta">Live</span></button></li>
+                <li><button type="button" class="x-go" data-go="8"><span class="x-ico" aria-hidden="true"></span><span class="x-num">8</span><span class="x-label">Results</span><span class="x-meta">Samples</span></button></li>
+                <li><button type="button" class="x-go" data-go="9"><span class="x-ico" aria-hidden="true"></span><span class="x-num">9</span><span class="x-label">Pricing &amp; next step</span><span class="x-meta">Book</span></button></li>
+              </ol>
+            </div>
+          </div>
+        </aside>
+      </div>
+
+      <div class="x-board" id="board" aria-label="AEO Boost service whiteboard. Drag to pan, scroll or pinch to zoom, arrow keys to move between zones.">
+        <div class="x-world" id="world">
+          <svg class="x-wires" id="wires" aria-hidden="true"></svg>
+
+          <!-- 1 · ROOT -->
+          <article class="x-root" id="z1" data-zone="1" data-name="AEO Boost">
+            <div class="x-root__head">
+              <p class="x-eyebrow">AEO Boost · 90-day content sprint</p>
+              <h1>AEO Boost — 2 blogs every week · 90 days · $5,000</h1>
+              <p class="x-root__one">Get found on Google. Get cited by ChatGPT.</p>
+              <p class="x-root__sub">2 researched, copywriter-written blogs every week for 90 days, built to rank in search and get quoted in AI answers. Published, linked and tracked for you.</p>
+              <p class="x-root__price">$5,000 flat for 90 days.</p>
+              <div class="x-links2">
+                <a class="x-btn" href="https://calendly.com/rebluesagency/30min" target="_blank" rel="noopener">Book a 20-min call</a>
+                <button type="button" class="x-btn x-btn--ghost" data-go="9">Get a free sample article</button>
+              </div>
+            </div>
+            <div class="x-root__body">
+              <p><b>SEO + AI-search content partner for B2B software.</b> Every article is built around a real buyer question and your product, not a content quota.</p>
+              <div class="x-root__meta">
+                <span class="x-pill x-pill--plain">rebluesmedia.com/aeo-boost</span>
+                <span class="x-pill x-pill--plain">Shivam Shinde, Founder</span>
+              </div>
+            </div>
+          </article>
+
+          <!-- 2 · THE PROBLEM -->
+          <section class="x-zone" id="z2" data-zone="2" data-name="The problem" aria-labelledby="z2-t">
+            <header class="x-zone__head">
+              <span class="x-zone__num">02</span>
+              <div>
+                <p class="x-eyebrow">The problem</p>
+                <h2 id="z2-t">Your buyers ask AI before they ask sales.</h2>
+                <p class="x-lead">They compare tools in ChatGPT, Perplexity and Google AI Overviews. If your content isn't the answer, a competitor's is.</p>
+              </div>
+            </header>
+            <div class="x-prob">
+              <div class="x-pains" id="pains">
+                <article class="x-node x-pain"><i>1</i><h3>Blog posts that rank for nothing</h3></article>
+                <article class="x-node x-pain"><i>2</i><h3>No presence in AI answers</h3></article>
+                <article class="x-node x-pain"><i>3</i><h3>Marketing team juggling freelancers</h3></article>
+              </div>
+              <article class="x-node x-ai" id="ai" aria-label="Example AI answer that cites a competitor">
+                <div class="x-ai__bar"><span class="x-ai__logo" aria-hidden="true"></span>ChatGPT <small>Example answer</small></div>
+                <p class="x-ai__q">What's the best billing tool for a usage-based B2B SaaS?</p>
+                <div class="x-ai__a">
+                  <p>For usage-based B2B SaaS, the strongest options are:</p>
+                  <ol>
+                    <li><b>Competitor A</b>: built for metered pricing, with clear comparison guides.<sup>1</sup></li>
+                    <li><b>Competitor B</b>: good for hybrid seat + usage plans.<sup>2</sup></li>
+                  </ol>
+                  <div class="x-ai__src"><span>1 · competitor-a.com/blog</span><span>2 · competitor-b.com/guides</span></div>
+                </div>
+                <p class="x-ai__miss"><i aria-hidden="true">✕</i>Your product: not cited</p>
+              </article>
+            </div>
+          </section>
+
+          <!-- 3 · HOW IT WORKS -->
+          <section class="x-zone" id="z3" data-zone="3" data-name="How it works" aria-labelledby="z3-t">
+            <header class="x-zone__head">
+              <span class="x-zone__num">03</span>
+              <div>
+                <p class="x-eyebrow">How it works</p>
+                <h2 id="z3-t">Four steps, from research to tracked results.</h2>
+              </div>
+            </header>
+            <div class="x-flow">
+              <article class="x-node x-step" id="s1">
+                <div class="x-step__top"><span class="x-step__n">01</span><h3>Research</h3></div>
+                <p>Product walkthrough, ICP, competitor gaps, keyword and AI-prompt research. You get a 90-day topic roadmap.</p>
+                <div class="x-mock" aria-hidden="true">
+                  <div class="x-mock__bar"><i></i><i></i><i></i><span>90-day topic roadmap</span></div>
+                  <table class="x-mini">
+                    <thead><tr><th>Topic</th><th>Type</th></tr></thead>
+                    <tbody>
+                      <tr><td>Tool A vs Tool B</td><td><span class="x-tag x-tag--o">Comparison</span></td></tr>
+                      <tr><td>Best tool for teams like yours</td><td><span class="x-tag">Use case</span></td></tr>
+                      <tr><td>How to fix a buyer problem</td><td><span class="x-tag">Problem-led</span></td></tr>
+                      <tr><td>Prompt: "which tool should I…"</td><td><span class="x-tag x-tag--o">AI prompt</span></td></tr>
+                    </tbody>
+                  </table>
+                </div>
+              </article>
+              <article class="x-node x-step" id="s2">
+                <div class="x-step__top"><span class="x-step__n">02</span><h3>Write</h3></div>
+                <p>Senior copywriters research and write every article. An editor checks every claim and cites sources.</p>
+                <div class="x-mock" aria-hidden="true">
+                  <div class="x-mock__bar"><i></i><i></i><i></i><span>Draft · in review</span></div>
+                  <div class="x-mock__in">
+                    <div class="x-lines"><span class="x-h"></span><span style="width:96%"></span><span style="width:88%"></span><span class="is-hl" style="width:72%"></span><span style="width:90%"></span></div>
+                    <div class="x-comment"><b>Editor</b><em>Source for this claim? Cite it inline.</em></div>
+                    <div class="x-lines"><span style="width:94%"></span><span style="width:60%"></span></div>
+                  </div>
+                </div>
+              </article>
+              <article class="x-node x-step" id="s3">
+                <div class="x-step__top"><span class="x-step__n">03</span><h3>Optimise &amp; publish</h3></div>
+                <p>Direct answers, FAQs, comparison tables, custom graphics, meta and internal links. We publish in your CMS.</p>
+                <div class="x-mock" aria-hidden="true">
+                  <div class="x-mock__bar"><i></i><i></i><i></i><span>Published article</span></div>
+                  <div class="x-mock__in">
+                    <div class="x-lines"><span class="x-h"></span></div>
+                    <div class="x-answer"><b>Direct answer</b><div class="x-lines"><span style="width:92%"></span><span style="width:70%"></span></div></div>
+                    <table class="x-mini" style="background:var(--x-card);border-radius:8px">
+                      <thead><tr><th></th><th>You</th><th>Rival</th></tr></thead>
+                      <tbody><tr><td>Usage pricing</td><td>✓</td><td>✓</td></tr><tr><td>Native CRM sync</td><td>✓</td><td>–</td></tr></tbody>
+                    </table>
+                    <div class="x-faq"><div>FAQ · How much does it cost? <span>+</span></div><div>FAQ · Does it integrate? <span>+</span></div></div>
+                    <div class="x-chips"><span>↗ /pricing</span><span>↗ /integrations</span><span>↗ /blog/guide</span></div>
+                  </div>
+                </div>
+              </article>
+              <article class="x-node x-step" id="s4">
+                <div class="x-step__top"><span class="x-step__n">04</span><h3>Track</h3></div>
+                <p>Live client dashboard on rebluesmedia.com plus a monthly report: rankings, clicks, AI citations and next priorities.</p>
+                <div class="x-mock">
+                  <div class="x-mock__bar"><i></i><i></i><i></i><span>AI citations · illustrative</span></div>
+                  <div class="x-mock__in">
+                    <div class="x-spark"><canvas id="spark" role="img" aria-label="Illustrative line rising week by week as more AI answers cite the articles"></canvas></div>
+                    <div class="x-kv" aria-hidden="true"><span class="x-tag">Rankings</span><span class="x-tag">Clicks</span><span class="x-tag x-tag--o">AI citations</span><span class="x-tag">Next priorities</span></div>
+                  </div>
+                </div>
+              </article>
+            </div>
+          </section>
+
+          <!-- 4 · WHAT'S INCLUDED -->
+          <section class="x-zone" id="z4" data-zone="4" data-name="What's included" aria-labelledby="z4-t">
+            <header class="x-zone__head">
+              <span class="x-zone__num">04</span>
+              <div>
+                <p class="x-eyebrow">What's included</p>
+                <h2 id="z4-t">Everything from roadmap to report, done for you.</h2>
+              </div>
+              <span class="x-pill x-count">11 items</span>
+            </header>
+            <div class="x-inc">
+              <article class="x-node x-node--head">
+                <h3>Research &amp; writing</h3>
+                <ul class="x-check">
+                  <li><span>2 long-form blogs every week <small>1,200–2,000 words each</small></span></li>
+                  <li><span>Keyword + AI-prompt research and a 90-day topic roadmap</span></li>
+                  <li><span>Written by copywriters, reviewed by an editor</span></li>
+                </ul>
+              </article>
+              <article class="x-node x-node--head">
+                <h3>Built to be cited</h3>
+                <ul class="x-check">
+                  <li><span>AEO structure: direct answers, FAQs, entity facts, cited sources</span></li>
+                  <li><span>Comparison tables and custom graphics in every article</span></li>
+                  <li><span>Internal linking across your whole blog</span></li>
+                </ul>
+              </article>
+              <article class="x-node x-node--head">
+                <h3>Published &amp; tracked</h3>
+                <ul class="x-check">
+                  <li><span>CMS upload, formatting, title, meta and slug</span></li>
+                  <li><span>Client dashboard on rebluesmedia.com</span></li>
+                  <li><span>Monthly performance report</span></li>
+                </ul>
+              </article>
+              <article class="x-node x-node--head">
+                <h3>Low risk</h3>
+                <ul class="x-check">
+                  <li><span>One revision round per article</span></li>
+                  <li><span>Free sample article before you commit</span></li>
+                </ul>
+              </article>
+            </div>
+          </section>
+
+          <!-- 5 · ARTICLE MIX -->
+          <section class="x-zone" id="z5" data-zone="5" data-name="Article mix" aria-labelledby="z5-t">
+            <header class="x-zone__head">
+              <span class="x-zone__num">05</span>
+              <div>
+                <p class="x-eyebrow">The blog mix</p>
+                <h2 id="z5-t">Weighted toward buyers who are comparing.</h2>
+              </div>
+            </header>
+            <div class="x-seg" role="img" aria-label="Blog mix: 8 comparisons, 6 use cases, 6 guides, 4 authority pieces">
+              <span class="c1" style="flex:8">8</span><span class="c2" style="flex:6">6</span><span class="c3" style="flex:6">6</span><span class="c4" style="flex:4">4</span>
+            </div>
+            <div class="x-mixc">
+              <article class="x-node c1"><span class="x-big">8</span><h3>comparisons &amp; alternatives</h3><p>33% of the sprint</p></article>
+              <article class="x-node c2"><span class="x-big">6</span><h3>commercial use cases</h3><p>25% of the sprint</p></article>
+              <article class="x-node c3"><span class="x-big">6</span><h3>problem-led guides</h3><p>25% of the sprint</p></article>
+              <article class="x-node c4"><span class="x-big">4</span><h3>authority pieces</h3><p>17% of the sprint</p></article>
+            </div>
+          </section>
+
+          <!-- 6 · 90-DAY TIMELINE -->
+          <section class="x-zone" id="z6" data-zone="6" data-name="90-day timeline" aria-labelledby="z6-t">
+            <header class="x-zone__head">
+              <span class="x-zone__num">06</span>
+              <div>
+                <p class="x-eyebrow">90-day timeline</p>
+                <h2 id="z6-t">Three months, 2 blogs every week.</h2>
+              </div>
+            </header>
+            <div class="x-months">
+              <article class="x-node x-node--head x-month" id="m1">
+                <div class="x-month__top"><span class="x-eyebrow">Month 1</span><span class="x-pill">2 blogs a week</span></div>
+                <h3>Foundation</h3>
+                <p>High-intent quick wins, first topic cluster, baseline measured.</p>
+              </article>
+              <article class="x-node x-node--head x-month" id="m2">
+                <div class="x-month__top"><span class="x-eyebrow">Month 2</span><span class="x-pill">2 blogs a week</span></div>
+                <h3>Expansion</h3>
+                <p>Comparisons, integrations, problem-led guides. Refined from early signals.</p>
+              </article>
+              <article class="x-node x-node--head x-month" id="m3">
+                <div class="x-month__top"><span class="x-eyebrow">Month 3</span><span class="x-pill">2 blogs a week</span></div>
+                <h3>Authority</h3>
+                <p>Gaps, deeper research, original examples. Next-sprint plan.</p>
+              </article>
+            </div>
+            <div class="x-node x-rail24" role="img" aria-label="2 blogs every week across three months">
+              <div class="x-rail24__groups">
+                <div class="x-rail24__g"><div class="x-rail24__sq"><span class="c1"></span><span class="c1"></span><span class="c1"></span><span class="c1"></span><span class="c1"></span><span class="c1"></span><span class="c1"></span><span class="c1"></span></div><small>Month 1 · 2 blogs a week</small></div>
+                <div class="x-rail24__g"><div class="x-rail24__sq"><span class="c2"></span><span class="c2"></span><span class="c2"></span><span class="c2"></span><span class="c2"></span><span class="c2"></span><span class="c2"></span><span class="c2"></span></div><small>Month 2 · 2 blogs a week</small></div>
+                <div class="x-rail24__g"><div class="x-rail24__sq"><span class="c3"></span><span class="c3"></span><span class="c3"></span><span class="c3"></span><span class="c3"></span><span class="c3"></span><span class="c3"></span><span class="c3"></span></div><small>Month 3 · 2 blogs a week</small></div>
+              </div>
+              <div class="x-rail24__ends"><span>Day 1 · kickoff</span><span>2 blogs a week</span><span>Day 90</span></div>
+            </div>
+          </section>
+
+          <!-- 7 · CLIENT DASHBOARD -->
+          <section class="x-zone" id="z7" data-zone="7" data-name="Client dashboard" aria-labelledby="z7-t">
+            <header class="x-zone__head">
+              <span class="x-zone__num">07</span>
+              <div>
+                <p class="x-eyebrow">Client dashboard</p>
+                <h2 id="z7-t">You see every article and every result, live.</h2>
+              </div>
+            </header>
+            <article class="x-node x-dash" aria-label="Example client dashboard">
+              <div class="x-browser" aria-hidden="true"><i></i><i></i><i></i><span>rebluesmedia.com/dashboard</span></div>
+              <div class="x-dash__in">
+                <div class="x-dash__top"><h3>AEO Boost · sprint overview</h3><span class="x-pill x-pill--plain">Demo data</span></div>
+                <div class="x-kpis">
+                  <div class="x-kpi"><span>Articles published</span><b>14<small> / 24</small></b><span class="x-bar"><span style="width:58.3%"></span></span></div>
+                  <div class="x-kpi"><span>AI citations · tracked prompts</span><b>31<small> / 60</small></b><span class="x-bar"><span style="width:51.7%"></span></span></div>
+                  <div class="x-kpi x-kpi--chart"><span>Organic clicks per week</span><div class="x-chartbox"><canvas id="clicks" role="img" aria-label="Example: weekly organic clicks rising over seven weeks"></canvas></div></div>
+                </div>
+                <table class="x-list">
+                  <thead><tr><th>Article</th><th>Type</th><th>Status</th></tr></thead>
+                  <tbody>
+                    <tr><td>Stripe Billing vs Chargebee for usage-based SaaS (2026)</td><td>Comparison</td><td><span class="x-pill s-pub">Published</span></td></tr>
+                    <tr><td>Chargebee alternatives for B2B SaaS</td><td>Comparison</td><td><span class="x-pill s-pub">Published</span></td></tr>
+                    <tr><td>Usage-based billing for API products</td><td>Use case</td><td><span class="x-pill s-rev">In review</span></td></tr>
+                    <tr><td>How to stop revenue leakage in usage billing</td><td>Problem-led guide</td><td><span class="x-pill s-wri">Writing</span></td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </article>
+          </section>
+
+          <!-- 8 · RESULTS -->
+          <!-- PLACEHOLDER RESULTS: Cobaltline and Tessel are fictional companies with sample numbers. Replace with real client results before external use. -->
+          <section class="x-zone" id="z8" data-zone="8" data-name="Results" aria-labelledby="z8-t">
+            <header class="x-zone__head">
+              <span class="x-zone__num">08</span>
+              <div>
+                <p class="x-eyebrow">Sample results</p>
+                <h2 id="z8-t">What a sprint can look like.</h2>
+              </div>
+            </header>
+            <div class="x-cases">
+              <article class="x-node x-case" id="c-cobalt">
+                <div class="x-case__head"><span class="x-case__logo" style="background:#2b4a8a">C</span><div><h3>Cobaltline</h3><p>Usage-based billing SaaS</p></div></div>
+                <div class="x-metrics">
+                  <div class="x-metric"><b>+326%</b><span>Organic clicks <small>1,140 → 4,860 / month</small></span></div>
+                  <div class="x-metric"><b>31 of 60</b><span>Tracked AI prompts that cite Cobaltline</span></div>
+                  <div class="x-metric"><b>18</b><span>Demo requests from the blog <small>in month 3</small></span></div>
+                </div>
+                <div class="x-blog">
+                  <div class="x-thumb x-thumb--a" aria-hidden="true"><b>Stripe Billing vs Chargebee</b></div>
+                  <div class="x-blog__t"><span>Sample article · Comparison</span><strong>Stripe Billing vs Chargebee for usage-based SaaS (2026)</strong></div>
+                </div>
+              </article>
+              <article class="x-node x-case" id="c-tessel">
+                <div class="x-case__head"><span class="x-case__logo" style="background:#1f7a6b">T</span><div><h3>Tessel</h3><p>Field-service scheduling</p></div></div>
+                <div class="x-metrics">
+                  <div class="x-metric"><b>6 → 41</b><span>Keywords in the top 10</span></div>
+                  <div class="x-metric"><b>22</b><span>Google AI Overview appearances</span></div>
+                  <div class="x-metric"><b>3.1x</b><span>Blog trial sign-ups</span></div>
+                </div>
+                <div class="x-blog">
+                  <div class="x-thumb x-thumb--b" aria-hidden="true"><b>Best scheduling software for HVAC</b></div>
+                  <div class="x-blog__t"><span>Sample article · Use case</span><strong>Best scheduling software for HVAC teams in 2026</strong></div>
+                </div>
+              </article>
+            </div>
+          </section>
+
+          <!-- 9 · PRICING & NEXT STEP -->
+          <section class="x-zone" id="z9" data-zone="9" data-name="Pricing &amp; next step" aria-labelledby="z9-t">
+            <header class="x-zone__head">
+              <span class="x-zone__num">09</span>
+              <div>
+                <p class="x-eyebrow">Pricing &amp; next step</p>
+                <h2 id="z9-t">One flat price, paid in three.</h2>
+              </div>
+            </header>
+            <div class="x-price">
+              <div class="x-col2">
+                <article class="x-node x-node--head">
+                  <p class="x-eyebrow">AEO Boost</p>
+                  <p class="x-price__fig">$5,000 <small>/ 90 days</small></p>
+                  <p>≈$208 per blog.</p>
+                  <div class="x-split" role="img" aria-label="Payment split: half at kickoff, a quarter in month 2, a quarter in month 3"><span class="c1" style="flex:2">50%</span><span class="c2" style="flex:1">25%</span><span class="c3" style="flex:1">25%</span></div>
+                  <dl class="x-rows">
+                    <div><dt>At kickoff</dt><dd>$2,500</dd></div>
+                    <div><dt>Month 2</dt><dd>$1,250</dd></div>
+                    <div><dt>Month 3</dt><dd>$1,250</dd></div>
+                  </dl>
+                </article>
+                <article class="x-node x-note">
+                  <h3>Honest note</h3>
+                  <p>No one can guarantee rankings or AI citations. We guarantee the work, the cadence and transparent reporting.</p>
+                </article>
+              </div>
+              <div class="x-col2">
+                <article class="x-node x-node--head">
+                  <span class="x-pill">Free</span>
+                  <h3>Free sample article</h3>
+                  <p>One full article on a topic we agree, delivered in 3–5 business days. It's on top of your 2 blogs a week.</p>
+                </article>
+                <article class="x-node x-cta" id="cta">
+                  <h3>Make your product the answer.</h3>
+                  <p>Start with a free sample article. No commitment.</p>
+                  <p class="x-url">Book a call: calendly.com/rebluesagency/30min</p>
+                  <a class="x-btn" href="https://calendly.com/rebluesagency/30min" target="_blank" rel="noopener" style="justify-self:start">Book a 20-min call</a>
+                  <p>Shivam Shinde, Founder · rebluesmedia.com</p>
+                </article>
+              </div>
+              <article class="x-node">
+                <h3>FAQ</h3>
+                <dl class="x-faqs">
+                  <div><dt>How fast will we see results?</dt><dd>Articles index within weeks. Rankings and AI citations build over 60–90 days and keep compounding.</dd></div>
+                  <div><dt>Do you use AI to write?</dt><dd>We use tools for research. Every article is written and edited by human copywriters.</dd></div>
+                  <div><dt>Who owns the content?</dt><dd>You do, from the day it's published.</dd></div>
+                  <div><dt>Which CMS do you work with?</dt><dd>Webflow, WordPress, Framer, HubSpot, Ghost, Sanity and most headless CMSs.</dd></div>
+                  <div><dt>What do you need from us?</dt><dd>A 45-minute kickoff, product access and one reviewer for approvals.</dd></div>
+                </dl>
+              </article>
+            </div>
+          </section>
+        </div>
+      </div>
+
+      <ul class="x-ui x-keys" aria-label="Keyboard shortcuts">
+        <li><kbd>←</kbd><kbd>→</kbd> or <kbd>Space</kbd> next zone</li>
+        <li><kbd>F</kbd> fit all</li>
+        <li><kbd>+</kbd><kbd>−</kbd> zoom</li>
+      </ul>
+      <div class="x-ui x-tools" role="toolbar" aria-label="Zoom">
+        <button type="button" id="zoom-out" aria-label="Zoom out">−</button>
+        <output id="zoom-level" aria-live="polite">100%</output>
+        <button type="button" id="zoom-in" aria-label="Zoom in">+</button>
+        <button type="button" id="zoom-fit">Fit</button>
+      </div>
+    </div>
+    <script src="../aeo-boost/hark.js"></script>
+    <script type="application/json" id="clicks-data">
+      [{"week":"W1","clicks":262},{"week":"W2","clicks":281},{"week":"W3","clicks":318},{"week":"W4","clicks":364},{"week":"W5","clicks":431},{"week":"W6","clicks":502},{"week":"W7","clicks":588}]
+    </script>
+    <script type="application/json" id="cites-data">
+      [{"week":"W1","cites":2},{"week":"W2","cites":5},{"week":"W3","cites":9},{"week":"W4","cites":14},{"week":"W5","cites":19},{"week":"W6","cites":25},{"week":"W7","cites":31}]
+    </script>
+    <script src="../aeo-boost/chart.js"></script>
+    <script src="../aeo-boost/datalabels.js"></script>
+    <script src="../aeo-boost/hark-charts.js"></script>
+    <script>
+      (function () {
+        // Charts render at a high pixel ratio so they stay crisp when the board is zoomed in.
+        const dpr = Math.min(5, (window.devicePixelRatio || 1) * 2.5);
+        const acc = "var(--x-acc)";
+        const clicks = Hark.data("clicks-data");
+        new Chart(document.getElementById("clicks"), {
+          type: "line",
+          data: { labels: clicks.map((d) => d.week), datasets: [{ label: "Organic clicks", data: clicks.map((d) => d.clicks), fill: true, borderColor: acc, backgroundColor: Hark.wash(acc, 0.18), pointRadius: clicks.map((d, i) => (i === clicks.length - 1 ? 3 : 0)), pointBackgroundColor: acc }] },
+          options: {
+            devicePixelRatio: dpr,
+            animation: false,
+            scales: { y: { ticks: { maxTicksLimit: 3 } } },
+            plugins: { legend: { display: false }, tooltip: { callbacks: { label: (ctx) => `${ctx.raw} clicks` } } },
+          },
+        });
+        const cites = Hark.data("cites-data");
+        new Chart(document.getElementById("spark"), {
+          type: "line",
+          data: { labels: cites.map((d) => d.week), datasets: [{ label: "AI citations", data: cites.map((d) => d.cites), fill: true, borderColor: acc, backgroundColor: Hark.wash(acc, 0.18) }] },
+          options: {
+            devicePixelRatio: dpr,
+            animation: false,
+            scales: { x: { display: false }, y: { display: false } },
+            plugins: { legend: { display: false }, tooltip: { enabled: false } },
+          },
+        });
+      })();
+    </script>
+    <script>
+      (function () {
+        const $ = (id) => document.getElementById(id);
+        const board = $("board"), world = $("world"), wires = $("wires"), levelEl = $("zoom-level");
+        const rail = $("rail"), ov = $("ov"), ovToggle = $("ov-toggle");
+        const SVGNS = "http://www.w3.org/2000/svg";
+        const MIN = 0.08, MAX = 2.5;
+        const reduceMQ = window.matchMedia("(prefers-reduced-motion: reduce)");
+        const zones = [];
+        document.querySelectorAll("[data-zone]").forEach((el) => (zones[+el.dataset.zone] = el));
+        const N = 9;
+        const ROWS = [[1, 2, 3], [4, 5, 6], [7, 8, 9]];
+        const GAPX = 220, GAPY = 260;
+
+        // ---- layout: three rows read left to right ----
+        function layout() {
+          let y = 0;
+          ROWS.forEach((row) => {
+            const els = row.map((i) => zones[i]);
+            const h = Math.max(...els.map((e) => e.offsetHeight));
+            let x = 0;
+            els.forEach((e) => {
+              e.style.left = x + "px";
+              e.style.top = y + (h - e.offsetHeight) / 2 + "px";
+              x += e.offsetWidth + GAPX;
+            });
+            y += h + GAPY;
+          });
+        }
+
+        // ---- wires (kit routing) ----
+        const edges = [
+          ["z1", "z2", { main: true, label: "why it matters" }],
+          ["pains", "ai", { label: "meanwhile, in AI search" }],
+          ["z2", "z3", { main: true, label: "how we fix it" }],
+          ["s1", "s2", { label: "roadmap" }],
+          ["s2", "s3", { label: "checked draft" }],
+          ["s3", "s4", { label: "live in your CMS" }],
+          ["z3", "z4", { main: true, to: "vert", label: "what you get" }],
+          ["z4", "z5", { main: true, label: "2 blogs a week" }],
+          ["z5", "z6", { main: true, label: "over 90 days" }],
+          ["m1", "m2", {}],
+          ["m2", "m3", {}],
+          ["z6", "z7", { main: true, to: "vert", label: "tracked live" }],
+          ["z7", "z8", { main: true, label: "what it looks like" }],
+          ["z8", "z9", { main: true, label: "next step" }],
+        ];
+        const wireEls = edges.map(([from, to, opt]) => {
+          const g = document.createElementNS(SVGNS, "g");
+          if (opt.main) g.classList.add("is-main");
+          const p = document.createElementNS(SVGNS, "path");
+          const c1 = document.createElementNS(SVGNS, "circle"), c2 = document.createElementNS(SVGNS, "circle");
+          c1.setAttribute("r", 3.5); c2.setAttribute("r", 3.5);
+          g.append(p, c1, c2);
+          wires.appendChild(g);
+          let label = null;
+          if (opt.label) {
+            label = document.createElement("span");
+            label.className = "x-wire-label" + (opt.main ? " is-main" : "");
+            label.textContent = opt.label;
+            world.appendChild(label);
+          }
+          return { from: $(from), to: $(to), opt, p, c1, c2, label };
+        });
+        function box(el) {
+          let x = 0, y = 0, e = el;
+          while (e && e !== world) { x += e.offsetLeft; y += e.offsetTop; e = e.offsetParent; }
+          const w = el.offsetWidth, h = el.offsetHeight;
+          return { l: x, t: y, r: x + w, b: y + h, cx: x + w / 2, cy: y + h / 2 };
+        }
+        function route(a, b, mode) {
+          let p0, p3, c1, c2;
+          if (mode !== "vert" && (b.l >= a.r - 10 || b.r <= a.l + 10)) {
+            const right = b.l >= a.r - 10;
+            p0 = [right ? a.r : a.l, a.cy];
+            p3 = [right ? b.l : b.r, b.cy];
+            const k = Math.max(40, Math.abs(p3[0] - p0[0]) * 0.5);
+            c1 = [p0[0] + (right ? k : -k), p0[1]];
+            c2 = [p3[0] + (right ? -k : k), p3[1]];
+          } else {
+            const down = b.cy >= a.cy;
+            p0 = [a.cx, down ? a.b : a.t];
+            p3 = [b.cx, down ? b.t : b.b];
+            const k = Math.max(60, Math.abs(p3[1] - p0[1]) * 0.9);
+            c1 = [p0[0], p0[1] + (down ? k : -k)];
+            c2 = [p3[0], p3[1] + (down ? -k : k)];
+          }
+          return { p0, c1, c2, p3 };
+        }
+        function drawWires() {
+          wireEls.forEach((w) => {
+            if (!w.from || !w.to) return;
+            const { p0, c1, c2, p3 } = route(box(w.from), box(w.to), w.opt.to);
+            w.p.setAttribute("d", `M${p0[0]},${p0[1]} C${c1[0]},${c1[1]} ${c2[0]},${c2[1]} ${p3[0]},${p3[1]}`);
+            w.c1.setAttribute("cx", p0[0]); w.c1.setAttribute("cy", p0[1]);
+            w.c2.setAttribute("cx", p3[0]); w.c2.setAttribute("cy", p3[1]);
+            if (w.label) {
+              const t = 0.5, u = 0.5;
+              const x = u * u * u * p0[0] + 3 * u * u * t * c1[0] + 3 * u * t * t * c2[0] + t * t * t * p3[0];
+              const y = u * u * u * p0[1] + 3 * u * u * t * c1[1] + 3 * u * t * t * c2[1] + t * t * t * p3[1];
+              w.label.style.left = x + "px"; w.label.style.top = y + "px";
+            }
+          });
+        }
+
+        // ---- view ----
+        const view = { x: 0, y: 0, s: 1 };
+        function apply() {
+          world.style.transform = `translate(${view.x}px, ${view.y}px) scale(${view.s})`;
+          const g = 24 * view.s;
+          board.style.backgroundSize = `${g}px ${g}px`;
+          board.style.backgroundPosition = `${view.x}px ${view.y}px`;
+          levelEl.textContent = Math.round(view.s * 100) + "%";
+          board.classList.toggle("is-far", window.innerWidth < 600 && view.s < 0.75);
+        }
+        function zoomAt(s, cx, cy) {
+          stopAnim();
+          s = Math.min(MAX, Math.max(MIN, s));
+          const wx = (cx - view.x) / view.s, wy = (cy - view.y) / view.s;
+          view.s = s; view.x = cx - wx * s; view.y = cy - wy * s;
+          apply();
+        }
+        // the screen area the board may use, clear of the rail, nav and bottom bars
+        function areas() {
+          const vw = board.clientWidth, vh = board.clientHeight;
+          const pr = rail.getBoundingClientRect();
+          const bot = vh - (vw < 600 ? 124 : 56);
+          const out = vw < 600 ? [] : [{ l: pr.right + 8, t: 60, r: vw, b: bot }];
+          if (vw < 600 || ov.classList.contains("is-collapsed")) out.push({ l: 0, t: pr.bottom + 8, r: vw, b: bot });
+          return out;
+        }
+        function frame(bb, pad, cap) {
+          let best = null;
+          areas().forEach((f) => {
+            const fw = f.r - f.l, fh = f.b - f.t;
+            const w = Math.max(1, bb.r - bb.l), h = Math.max(1, bb.b - bb.t);
+            const s = Math.min(cap, Math.max(MIN, Math.min((fw - pad * 2) / w, (fh - pad * 2) / h)));
+            if (!best || s > best.s) best = { s, x: f.l + (fw - w * s) / 2 - bb.l * s, y: f.t + (fh - h * s) / 2 - bb.t * s, f };
+          });
+          return best;
+        }
+        function allBounds() {
+          let l = Infinity, t = Infinity, r = -Infinity, b = -Infinity;
+          zones.forEach((z) => { if (!z) return; const bx = box(z); l = Math.min(l, bx.l); t = Math.min(t, bx.t); r = Math.max(r, bx.r); b = Math.max(b, bx.b); });
+          return { l, t, r, b };
+        }
+        let anim = 0;
+        function stopAnim() { cancelAnimationFrame(anim); anim = 0; }
+        // fly: zoom out a little mid-flight when the hop is long, then settle on the target
+        function animateTo(to) {
+          stopAnim();
+          if (reduceMQ.matches) { view.s = to.s; view.x = to.x; view.y = to.y; return apply(); }
+          const f = to.f, fx = (f.l + f.r) / 2, fy = (f.t + f.b) / 2;
+          const s0 = view.s, s1 = to.s;
+          const c0 = [(fx - view.x) / s0, (fy - view.y) / s0];
+          const c1 = [(fx - to.x) / s1, (fy - to.y) / s1];
+          const dist = Math.hypot(c1[0] - c0[0], c1[1] - c0[1]);
+          const dip = Math.min(0.55, (dist * Math.min(s0, s1)) / Math.max(1, f.r - f.l) * 0.5);
+          const t0 = performance.now(), dur = Math.min(1100, 520 + dist * 0.12);
+          const step = (now) => {
+            const k = Math.min(1, (now - t0) / dur);
+            const e = k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
+            const s = Math.exp(Math.log(s0) + (Math.log(s1) - Math.log(s0)) * e) * (1 - dip * Math.sin(Math.PI * e));
+            const cx = c0[0] + (c1[0] - c0[0]) * e, cy = c0[1] + (c1[1] - c0[1]) * e;
+            view.s = s; view.x = fx - cx * s; view.y = fy - cy * s;
+            apply();
+            anim = k < 1 ? requestAnimationFrame(step) : 0;
+          };
+          anim = requestAnimationFrame(step);
+        }
+
+        // ---- presenter state ----
+        let cur = 0;
+        const navMap = (i) => (i <= 1 ? "0" : i <= 3 ? String(i) : i <= 7 ? "4" : String(i));
+        function render() {
+          $("ov-fig").innerHTML = cur ? `Step <b>${cur}</b> of ${N}` : `Overview · <b>${N}</b> zones`;
+          const bar = $("ov-bar");
+          bar.firstElementChild.style.width = (cur / N) * 100 + "%";
+          bar.setAttribute("aria-valuenow", cur);
+          $("ov-done").textContent = cur ? zones[cur].dataset.name : "Press → or Space to start.";
+          [...$("steps").children].forEach((li, i) => {
+            li.classList.toggle("is-done", i + 1 < cur);
+            li.classList.toggle("is-cur", i + 1 === cur);
+            li.firstElementChild.setAttribute("aria-current", i + 1 === cur ? "step" : "false");
+          });
+          const next = cur < N ? cur + 1 : 0;
+          $("upnext").dataset.go = next;
+          $("upnext-name").textContent = next ? zones[next].dataset.name : "Back to overview";
+          document.querySelectorAll("#xnav [data-go]").forEach((b) => b.classList.toggle("is-on", b.dataset.go === navMap(cur)));
+        }
+        function flash(el) {
+          el.classList.remove("is-flash"); void el.offsetWidth; el.classList.add("is-flash");
+          clearTimeout(el._flash); el._flash = setTimeout(() => el.classList.remove("is-flash"), 1900);
+        }
+        function go(i, instant) {
+          cur = Math.max(0, Math.min(N, i));
+          const to = cur ? frame(box(zones[cur]), 48, 1.15) : frame(allBounds(), 40, 1);
+          if (instant) { stopAnim(); view.s = to.s; view.x = to.x; view.y = to.y; apply(); }
+          else { animateTo(to); if (cur) flash(zones[cur]); }
+          render();
+        }
+
+        document.addEventListener("click", (e) => {
+          const b = e.target.closest("[data-go]");
+          if (b) go(+b.dataset.go);
+        });
+        function setCollapsed(c) {
+          ov.classList.toggle("is-collapsed", c);
+          ovToggle.setAttribute("aria-expanded", String(!c));
+          ovToggle.setAttribute("aria-label", c ? "Expand overview" : "Collapse overview");
+        }
+        ovToggle.addEventListener("click", () => setCollapsed(!ov.classList.contains("is-collapsed")));
+
+        const center = () => { const f = areas()[0]; return [(f.l + f.r) / 2, (f.t + f.b) / 2]; };
+        $("zoom-in").addEventListener("click", () => zoomAt(view.s * 1.25, ...center()));
+        $("zoom-out").addEventListener("click", () => zoomAt(view.s / 1.25, ...center()));
+        $("zoom-fit").addEventListener("click", () => go(0));
+
+        board.addEventListener("wheel", (e) => {
+          e.preventDefault();
+          const k = e.ctrlKey ? 0.01 : 0.0015;
+          const d = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY;
+          zoomAt(view.s * Math.exp(-d * k), e.clientX, e.clientY);
+        }, { passive: false });
+
+        window.addEventListener("keydown", (e) => {
+          if (e.metaKey || e.ctrlKey || e.altKey) return;
+          if (e.target.closest && e.target.closest("input, textarea, select")) return;
+          const k = e.key;
+          if (k === "ArrowRight" || k === "PageDown" || (k === " " && !e.shiftKey)) { e.preventDefault(); go(cur >= N ? 0 : cur + 1); }
+          else if (k === "ArrowLeft" || k === "PageUp" || (k === " " && e.shiftKey)) { e.preventDefault(); go(cur <= 0 ? N : cur - 1); }
+          else if (k === "f" || k === "F" || k === "0") { e.preventDefault(); go(0); }
+          else if (k === "Home") { e.preventDefault(); go(1); }
+          else if (k === "End") { e.preventDefault(); go(N); }
+          else if (k === "+" || k === "=") zoomAt(view.s * 1.25, ...center());
+          else if (k === "-" || k === "_") zoomAt(view.s / 1.25, ...center());
+        });
+
+        // ---- pointers: pan and pinch; a tap on a zone title flies to it ----
+        const pts = new Map();
+        let drag = null, pinch = null;
+        function pinchState() {
+          const [a, b] = [...pts.values()];
+          return { d: Math.hypot(a.x - b.x, a.y - b.y) || 1, mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2 };
+        }
+        board.addEventListener("pointerdown", (e) => {
+          if (e.button !== 0 && e.pointerType === "mouse") return;
+          if (e.target.closest("a, button")) return;
+          stopAnim();
+          pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+          try { board.setPointerCapture(e.pointerId); } catch (_) {}
+          if (pts.size === 2) {
+            drag = null;
+            const st = pinchState();
+            pinch = { ...st, s: view.s, wx: (st.mx - view.x) / view.s, wy: (st.my - view.y) / view.s };
+          } else if (pts.size === 1) {
+            const hit = e.target.closest(".x-zone__head, .x-root__head");
+            drag = { sx: e.clientX, sy: e.clientY, ox: view.x, oy: view.y, moved: false, hit };
+            board.classList.add("is-panning");
+          }
+        });
+        board.addEventListener("pointermove", (e) => {
+          const p = pts.get(e.pointerId);
+          if (!p) return;
+          p.x = e.clientX; p.y = e.clientY;
+          if (pinch && pts.size >= 2) {
+            const st = pinchState();
+            const s = Math.min(MAX, Math.max(MIN, pinch.s * st.d / pinch.d));
+            view.s = s; view.x = st.mx - pinch.wx * s; view.y = st.my - pinch.wy * s;
+            apply();
+          } else if (drag) {
+            if (!drag.moved && Math.hypot(p.x - drag.sx, p.y - drag.sy) < 4) return;
+            drag.moved = true;
+            view.x = drag.ox + (p.x - drag.sx); view.y = drag.oy + (p.y - drag.sy);
+            apply();
+          }
+        });
+        function up(e) {
+          if (!pts.has(e.pointerId)) return;
+          pts.delete(e.pointerId);
+          if (pts.size < 2) pinch = null;
+          if (drag && !drag.moved && drag.hit && e.type === "pointerup") {
+            const z = drag.hit.closest("[data-zone]");
+            if (z) go(+z.dataset.zone);
+          }
+          drag = null;
+          board.classList.remove("is-panning");
+        }
+        board.addEventListener("pointerup", up);
+        board.addEventListener("pointercancel", up);
+
+        // On phones, open at 100% on the root card so its text and buttons stay readable and tappable; Fit shows the whole board.
+        const isPhone = () => window.innerWidth < 600;
+        let touched = false;
+        board.addEventListener("pointerdown", () => (touched = true), true);
+        board.addEventListener("wheel", () => (touched = true), { capture: true, passive: true });
+        if (isPhone()) setCollapsed(true);
+        function init() {
+          layout(); drawWires();
+          if (isPhone() && cur === 0 && !touched) {
+            stopAnim();
+            const r = box(zones[1]);
+            view.s = 1; view.x = 16 - r.l; view.y = 60 + 140 - r.t;
+            apply(); render();
+          } else go(cur, true);
+        }
+        init();
+        window.addEventListener("load", init);
+        if (document.fonts) document.fonts.ready.then(init);
+        let rt;
+        window.addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(init, 80); });
+      })();
+    </script>
+  </body>
+</html>
